@@ -5,13 +5,22 @@
     path: "{{ wp_mysql_socket }}"
     timeout: 30
 
+- name: Verifier que MariaDB repond
+  ansible.builtin.shell: |
+    echo "Socket: {{ wp_mysql_socket }}"
+    ls -la {{ wp_mysql_socket }} 2>&1 || echo "Socket introuvable"
+    mysql -uroot --socket={{ wp_mysql_socket }} -e "SELECT 1;" 2>&1 || echo "Connexion sans mdp echouee"
+  changed_when: false
+  register: mariadb_check
+
+- name: Afficher le statut MariaDB
+  ansible.builtin.debug:
+    var: mariadb_check.stdout_lines
 
 - name: Creation MDP MariaDB
   ansible.builtin.shell: |
-    # 1. Déjà configuré avec le bon mot de passe → rien à faire
     if mysql -uroot -p'{{ wp_db_root_password }}' --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
       echo "Root password already set, skipping"
-    # 2. Connexion sans mot de passe possible → première exécution, on set le mot de passe
     elif mysql -uroot --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
       mysql -uroot --socket={{ wp_mysql_socket }} -e \
       "SET PASSWORD FOR 'root'@'localhost' = PASSWORD('{{ wp_db_root_password }}'); FLUSH PRIVILEGES;"
@@ -20,7 +29,6 @@
       exit 1
     fi
   changed_when: false
-  no_log: true
 
 - name: Supprimer les utilisateurs anonymes MariaDB
   ansible.builtin.shell: |
@@ -41,7 +49,7 @@
     -e "DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';"
   changed_when: false
 
-- name: Appliquer les privilèges (FLUSH PRIVILEGES)
+- name: Appliquer les privilèges
   ansible.builtin.shell: |
     mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
     -e "FLUSH PRIVILEGES;"

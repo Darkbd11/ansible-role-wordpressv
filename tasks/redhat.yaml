@@ -5,11 +5,19 @@
     state: present
   loop: "{{ wp_packages_redhat }}"
 
+# Initialiser le répertoire de données MariaDB si vide (requis sur Rocky en conteneur)
+- name: Initialiser la base de données MariaDB si nécessaire (Rocky)
+  ansible.builtin.shell: |
+    if [ ! -d /var/lib/mysql/mysql ]; then
+      mysql_install_db --user=mysql --datadir=/var/lib/mysql
+    fi
+  changed_when: false
+
 - name: Démarrer MariaDB en arrière-plan (conteneur)
   ansible.builtin.shell: |
     if ! pgrep -x mysqld > /dev/null 2>&1; then
       mysqld_safe --datadir=/var/lib/mysql &
-      sleep 5
+      sleep 8
     fi
   changed_when: false
 
