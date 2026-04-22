@@ -8,11 +8,16 @@
 
 - name: Creation MDP MariaDB
   ansible.builtin.shell: |
-    if mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
+    # 1. Déjà configuré avec le bon mot de passe → rien à faire
+    if mysql -uroot -p'{{ wp_db_root_password }}' --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
       echo "Root password already set, skipping"
+    # 2. Connexion sans mot de passe possible → première exécution, on set le mot de passe
+    elif mysql -uroot --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
+      mysql -uroot --socket={{ wp_mysql_socket }} -e \
+      "SET PASSWORD FOR 'root'@'localhost' = PASSWORD('{{ wp_db_root_password }}'); FLUSH PRIVILEGES;"
     else
-      mysql --socket={{ wp_mysql_socket }} -e \
-      "ALTER USER 'root'@'localhost' IDENTIFIED BY '{{ wp_db_root_password }}';"
+      echo "ERROR: Impossible de se connecter a MariaDB" >&2
+      exit 1
     fi
   changed_when: false
   no_log: true
