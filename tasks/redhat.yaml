@@ -5,7 +5,6 @@
     state: present
   loop: "{{ wp_packages_redhat }}"
 
-# Initialiser le répertoire de données MariaDB si vide (requis sur Rocky en conteneur)
 - name: Initialiser la base de données MariaDB si nécessaire (Rocky)
   ansible.builtin.shell: |
     if [ ! -d /var/lib/mysql/mysql ]; then
