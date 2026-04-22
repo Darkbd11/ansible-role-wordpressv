@@ -1,5 +1,29 @@
 ---
 
+# --- Configurer le port d'écoute ---
+
+# Ubuntu : remplacer /etc/apache2/ports.conf avec le bon port
+- name: Configurer le port d'écoute Apache (Ubuntu)
+  ansible.builtin.template:
+    src: ports.conf.j2
+    dest: /etc/apache2/ports.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: ansible_os_family == "Debian"
+  notify: restart_webserver
+
+# Rocky : modifier la directive Listen dans httpd.conf
+- name: Configurer le port d'écoute httpd (Rocky)
+  ansible.builtin.lineinfile:
+    path: /etc/httpd/conf/httpd.conf
+    regexp: '^Listen '
+    line: "Listen {{ wp_http_port }}"
+  when: ansible_os_family == "RedHat"
+  notify: restart_webserver
+
+# --- Déployer le vhost ---
+
 - name: Déployer le vhost Apache/httpd (template Jinja2)
   ansible.builtin.template:
     src: wordpress.conf.j2
