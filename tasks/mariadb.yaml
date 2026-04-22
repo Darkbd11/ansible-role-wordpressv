@@ -1,19 +1,12 @@
 ---
-# tasks/mariadb.yaml - Sécurisation et configuration MariaDB
-# Fidèle au script install_wordpress.sh
 
 - name: Attendre que le socket MariaDB soit disponible
   ansible.builtin.wait_for:
     path: "{{ wp_mysql_socket }}"
     timeout: 30
 
-# -------------------------------------------------------
-# Sécurisation MariaDB (équivalent mysql_secure_installation)
-# Idempotent : on tente la connexion avec root password d'abord,
-# si ça échoue (première exécution), on applique sans password
-# -------------------------------------------------------
 
-- name: Définir le mot de passe root MariaDB (si pas encore fait)
+- name: Creation MDP MariaDB
   ansible.builtin.shell: |
     if mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
       echo "Root password already set, skipping"
@@ -49,11 +42,6 @@
     -e "FLUSH PRIVILEGES;"
   changed_when: false
   no_log: true
-
-# -------------------------------------------------------
-# Création de la base de données WordPress
-# Idempotent : IF NOT EXISTS et IF NOT EXISTS
-# -------------------------------------------------------
 
 - name: Créer la base de données WordPress
   ansible.builtin.shell: |

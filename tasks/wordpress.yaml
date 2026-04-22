@@ -1,20 +1,15 @@
 ---
-# tasks/wordpress.yaml - Téléchargement et configuration WordPress
-# Fidèle au script : wget latest.zip → unzip → cp vers /var/www/html
-
-# Supprimer la page par défaut Apache (comme dans le script)
 - name: Supprimer la page par défaut Apache
   ansible.builtin.file:
     path: "{{ wp_install_dir }}/index.html"
     state: absent
 
-# Idempotence : vérifier si WordPress est déjà installé
 - name: Vérifier si WordPress est déjà installé
   ansible.builtin.stat:
     path: "{{ wp_install_dir }}/wp-login.php"
   register: wp_already_installed
 
-# Condition : télécharger seulement si pas encore installé
+
 - name: Télécharger WordPress (latest.zip)
   ansible.builtin.get_url:
     url: "{{ wp_download_url }}"
@@ -29,13 +24,12 @@
     remote_src: true
   when: not wp_already_installed.stat.exists
 
-# Copier les fichiers WordPress vers /var/www/html/ (comme cp -r wordpress/* /var/www/html/)
 - name: Copier les fichiers WordPress vers {{ wp_install_dir }}
   ansible.builtin.shell: cp -r /tmp/wordpress/. {{ wp_install_dir }}/
   when: not wp_already_installed.stat.exists
   changed_when: true
 
-# Appliquer chown www-data:www-data et chmod 755 (comme dans le script)
+
 - name: Appliquer les permissions sur le répertoire WordPress
   ansible.builtin.file:
     path: "{{ wp_install_dir }}"
@@ -44,7 +38,6 @@
     recurse: true
     mode: "0755"
 
-# Template Jinja2 : remplace les sed du script
 - name: Déployer wp-config.php via template Jinja2 (remplace les sed)
   ansible.builtin.template:
     src: wp-config.php.j2

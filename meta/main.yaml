@@ -1,5 +1,4 @@
 ---
-# meta/main.yaml - Métadonnées Ansible Galaxy
 
 galaxy_info:
   role_name: wordpress

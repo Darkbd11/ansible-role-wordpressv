@@ -1,7 +1,4 @@
 ---
-# vars/main.yaml - Variables internes spécifiques à l'OS
-
-# --- Paquets Ubuntu / Debian (script d'origine) ---
 wp_packages_debian:
   - apache2
   - php
@@ -11,7 +8,6 @@ wp_packages_debian:
   - wget
   - unzip
 
-# --- Paquets Rocky Linux / RHEL (équivalents RedHat) ---
 wp_packages_redhat:
   - httpd
   - php

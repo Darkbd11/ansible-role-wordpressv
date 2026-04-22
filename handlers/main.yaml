@@ -1,14 +1,11 @@
 ---
-# handlers/main.yaml - Gestionnaires du rôle ansible-role-wordpress
-
-# Handler Ubuntu : redémarrer apache2
 - name: restart_webserver_debian
   ansible.builtin.shell: service apache2 restart
   changed_when: false
   when: ansible_os_family == "Debian"
   listen: restart_webserver
 
-# Handler Rocky : tuer puis relancer httpd en arrière-plan
+
 - name: restart_webserver_redhat
   ansible.builtin.shell: |
     pkill httpd || true

@@ -1,12 +1,11 @@
 ---
-# tasks/debian.yaml - Tâches spécifiques Ubuntu / Debian
 
 - name: Mettre à jour le cache apt
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: 3600
 
-# Boucle sur la liste des paquets Debian
+
 - name: Installer les paquets requis (Ubuntu)
   ansible.builtin.apt:
     name: "{{ item }}"
@@ -18,7 +17,7 @@
   changed_when: false
   notify: restart_webserver
 
-# Démarrage MariaDB en arrière-plan (conteneur sans systemd)
+
 - name: Démarrer MariaDB en arrière-plan (conteneur)
   ansible.builtin.shell: |
     if ! pgrep -x mysqld > /dev/null 2>&1; then
@@ -27,7 +26,6 @@
     fi
   changed_when: false
 
-# Démarrage Apache en arrière-plan (conteneur sans systemd)
 - name: Démarrer Apache (conteneur Ubuntu)
   ansible.builtin.shell: |
     if ! pgrep -x apache2 > /dev/null 2>&1; then
@@ -35,7 +33,7 @@
     fi
   changed_when: false
 
-# Variables spécifiques Ubuntu définies dynamiquement
+
 - name: Définir les variables OS Ubuntu
   ansible.builtin.set_fact:
     wp_web_user: "www-data"

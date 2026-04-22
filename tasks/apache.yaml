@@ -1,7 +1,5 @@
 ---
-# tasks/apache.yaml - Déploiement de la configuration vhost Apache/httpd
 
-# Template Jinja2 : génère le fichier de vhost
 - name: Déployer le vhost Apache/httpd (template Jinja2)
   ansible.builtin.template:
     src: wordpress.conf.j2
@@ -11,8 +9,7 @@
     mode: "0644"
   notify: restart_webserver
 
-# Condition : a2ensite uniquement sur Ubuntu
-- name: Activer le site WordPress (Ubuntu uniquement)
+- name: Activer le site WordPress
   ansible.builtin.command: a2ensite wordpress.conf
   when: ansible_os_family == "Debian"
   changed_when: false
