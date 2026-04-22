@@ -1,13 +1,12 @@
 ---
-# tasks/wordpress.yaml - Téléchargement, extraction et configuration WordPress
+# tasks/wordpress.yaml - Téléchargement et configuration WordPress
+# Fidèle au script : wget latest.zip → unzip → cp vers /var/www/html
 
-- name: Créer le répertoire d'installation WordPress
+# Supprimer la page par défaut Apache (comme dans le script)
+- name: Supprimer la page par défaut Apache
   ansible.builtin.file:
-    path: "{{ wp_install_dir }}"
-    state: directory
-    owner: "{{ wp_web_user }}"
-    group: "{{ wp_web_group }}"
-    mode: "0755"
+    path: "{{ wp_install_dir }}/index.html"
+    state: absent
 
 # Idempotence : vérifier si WordPress est déjà installé
 - name: Vérifier si WordPress est déjà installé
@@ -16,38 +15,40 @@
   register: wp_already_installed
 
 # Condition : télécharger seulement si pas encore installé
-- name: Télécharger WordPress {{ wp_version }}
+- name: Télécharger WordPress (latest.zip)
   ansible.builtin.get_url:
     url: "{{ wp_download_url }}"
-    dest: /tmp/wordpress.tar.gz
+    dest: /tmp/latest.zip
     mode: "0644"
   when: not wp_already_installed.stat.exists
 
-- name: Extraire l'archive WordPress
+- name: Décompresser WordPress dans /tmp
   ansible.builtin.unarchive:
-    src: /tmp/wordpress.tar.gz
+    src: /tmp/latest.zip
     dest: /tmp/
     remote_src: true
   when: not wp_already_installed.stat.exists
 
-- name: Copier les fichiers WordPress vers le répertoire d'installation
-  ansible.builtin.shell: cp -rf /tmp/wordpress/. {{ wp_install_dir }}/
+# Copier les fichiers WordPress vers /var/www/html/ (comme cp -r wordpress/* /var/www/html/)
+- name: Copier les fichiers WordPress vers {{ wp_install_dir }}
+  ansible.builtin.shell: cp -r /tmp/wordpress/. {{ wp_install_dir }}/
   when: not wp_already_installed.stat.exists
   changed_when: true
 
-# Template Jinja2 : génère wp-config.php avec les variables Ansible
-- name: Déployer wp-config.php (template Jinja2)
-  ansible.builtin.template:
-    src: wp-config.php.j2
-    dest: "{{ wp_install_dir }}/wp-config.php"
-    owner: "{{ wp_web_user }}"
-    group: "{{ wp_web_group }}"
-    mode: "0640"
-
-# Appliquer les permissions récursivement
+# Appliquer chown www-data:www-data et chmod 755 (comme dans le script)
 - name: Appliquer les permissions sur le répertoire WordPress
   ansible.builtin.file:
     path: "{{ wp_install_dir }}"
     owner: "{{ wp_web_user }}"
     group: "{{ wp_web_group }}"
     recurse: true
+    mode: "0755"
+
+# Template Jinja2 : remplace les sed du script
+- name: Déployer wp-config.php via template Jinja2 (remplace les sed)
+  ansible.builtin.template:
+    src: wp-config.php.j2
+    dest: "{{ wp_install_dir }}/wp-config.php"
+    owner: "{{ wp_web_user }}"
+    group: "{{ wp_web_group }}"
+    mode: "0640"

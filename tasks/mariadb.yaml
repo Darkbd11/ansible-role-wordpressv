@@ -1,26 +1,84 @@
 ---
-# tasks/mariadb.yaml - Configuration de la base de données MariaDB
+# tasks/mariadb.yaml - Sécurisation et configuration MariaDB
+# Fidèle au script install_wordpress.sh
 
 - name: Attendre que le socket MariaDB soit disponible
   ansible.builtin.wait_for:
     path: "{{ wp_mysql_socket }}"
     timeout: 30
 
-# Idempotent : CREATE DATABASE IF NOT EXISTS
-- name: Créer la base de données WordPress
+# -------------------------------------------------------
+# Sécurisation MariaDB (équivalent mysql_secure_installation)
+# Idempotent : on tente la connexion avec root password d'abord,
+# si ça échoue (première exécution), on applique sans password
+# -------------------------------------------------------
+
+- name: Définir le mot de passe root MariaDB (si pas encore fait)
   ansible.builtin.shell: |
-    mysql -u root --socket={{ wp_mysql_socket }} -e \
-    "CREATE DATABASE IF NOT EXISTS {{ wp_db_name }}
-     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    if mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} -e "SELECT 1;" > /dev/null 2>&1; then
+      echo "Root password already set, skipping"
+    else
+      mysql --socket={{ wp_mysql_socket }} -e \
+      "ALTER USER 'root'@'localhost' IDENTIFIED BY '{{ wp_db_root_password }}';"
+    fi
+  changed_when: false
+  no_log: true
+
+- name: Supprimer les utilisateurs anonymes MariaDB
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "DELETE FROM mysql.user WHERE User='';"
+  changed_when: false
+  no_log: true
+
+- name: Supprimer la base de données test
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "DROP DATABASE IF EXISTS test;"
   changed_when: false
 
-# Idempotent : CREATE USER IF NOT EXISTS + GRANT
-- name: Créer l'utilisateur MariaDB et lui accorder les droits
+- name: Supprimer les droits sur la base test
   ansible.builtin.shell: |
-    mysql -u root --socket={{ wp_mysql_socket }} -e \
-    "CREATE USER IF NOT EXISTS '{{ wp_db_user }}'@'{{ wp_db_host }}'
-     IDENTIFIED BY '{{ wp_db_password }}';
-     GRANT ALL PRIVILEGES ON {{ wp_db_name }}.* TO '{{ wp_db_user }}'@'{{ wp_db_host }}';
-     FLUSH PRIVILEGES;"
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';"
+  changed_when: false
+
+- name: Appliquer les privilèges (FLUSH PRIVILEGES)
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "FLUSH PRIVILEGES;"
+  changed_when: false
+  no_log: true
+
+# -------------------------------------------------------
+# Création de la base de données WordPress
+# Idempotent : IF NOT EXISTS et IF NOT EXISTS
+# -------------------------------------------------------
+
+- name: Créer la base de données WordPress
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "CREATE DATABASE IF NOT EXISTS {{ wp_db_name }};"
+  changed_when: false
+
+- name: Créer l'utilisateur WordPress dans MariaDB
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "CREATE USER IF NOT EXISTS '{{ wp_db_user }}'@'{{ wp_db_host }}' \
+        IDENTIFIED BY '{{ wp_db_password }}';"
+  changed_when: false
+  no_log: true
+
+- name: Accorder tous les droits sur la base WordPress
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "GRANT ALL PRIVILEGES ON {{ wp_db_name }}.* \
+        TO '{{ wp_db_user }}'@'{{ wp_db_host }}';"
+  changed_when: false
+
+- name: Appliquer les privilèges final
+  ansible.builtin.shell: |
+    mysql -uroot -p{{ wp_db_root_password }} --socket={{ wp_mysql_socket }} \
+    -e "FLUSH PRIVILEGES;"
   changed_when: false
   no_log: true

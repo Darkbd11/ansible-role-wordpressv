@@ -1,21 +1,24 @@
 # ============================================================
 # Vhost Apache/httpd généré par Ansible (Jinja2 template)
-# Rôle    : ansible-role-wordpress
+# Remplace le heredoc du script install_wordpress.sh
 # Machine : {{ ansible_hostname }}
 # OS      : {{ ansible_distribution }} {{ ansible_distribution_version }}
 # ============================================================
 
 <VirtualHost *:{{ wp_http_port }}>
-    ServerName {{ wp_server_name }}
-    ServerAdmin webmaster@{{ wp_server_name }}
+    ServerAdmin admin@{{ wp_server_name }}
     DocumentRoot {{ wp_install_dir }}
 
     <Directory {{ wp_install_dir }}>
-        Options Indexes FollowSymLinks
         AllowOverride All
         Require all granted
     </Directory>
 
-    ErrorLog  /var/log/{{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}/wordpress-error.log
-    CustomLog /var/log/{{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}/wordpress-access.log combined
+{% if ansible_os_family == "Debian" %}
+    ErrorLog  ${APACHE_LOG_DIR}/error.log
+    CustomLog ${APACHE_LOG_DIR}/access.log combined
+{% else %}
+    ErrorLog  /var/log/httpd/wordpress-error.log
+    CustomLog /var/log/httpd/wordpress-access.log combined
+{% endif %}
 </VirtualHost>

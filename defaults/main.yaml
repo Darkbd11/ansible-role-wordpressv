@@ -1,15 +1,17 @@
 ---
 # defaults/main.yaml - Variables par défaut (surchargeables dans le playbook)
 
-# --- Version WordPress ---
-wp_version: "6.5.5"
-wp_download_url: "https://wordpress.org/wordpress-{{ wp_version }}.tar.gz"
-wp_install_dir: "/var/www/html/wordpress"
+# --- WordPress ---
+wp_download_url: "https://wordpress.org/latest.zip"
+wp_install_dir: "/var/www/html"
 
-# --- Base de données MariaDB ---
+# --- MariaDB root (sécurisation) ---
+wp_db_root_password: "examplerootPW"
+
+# --- Base de données WordPress ---
 wp_db_name: "wordpress"
-wp_db_user: "wp_user"
-wp_db_password: "Wp@ssw0rd!"
+wp_db_user: "example"
+wp_db_password: "examplePW"
 wp_db_host: "localhost"
 
 # --- Configuration du site WordPress ---
