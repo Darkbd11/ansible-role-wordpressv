@@ -1,0 +1,29 @@
+---
+# tasks/main.yaml - Point d'entrée des tâches du rôle ansible-role-wordpress
+
+- name: Afficher les informations de déploiement
+  ansible.builtin.debug:
+    msg: >
+      Déploiement WordPress {{ wp_version }} sur
+      {{ ansible_hostname }} - {{ ansible_distribution }}
+      {{ ansible_distribution_version }}
+
+# Inclure les tâches spécifiques à l'OS (condition implicite via include)
+- name: Inclure les tâches spécifiques à la distribution
+  ansible.builtin.include_tasks: "{{ ansible_os_family | lower }}.yaml"
+
+# Configuration MariaDB
+- name: Inclure la configuration MariaDB
+  ansible.builtin.include_tasks: mariadb.yaml
+
+# Déploiement WordPress
+- name: Inclure le déploiement WordPress
+  ansible.builtin.include_tasks: wordpress.yaml
+
+# Configuration Apache / httpd
+- name: Inclure la configuration du serveur web
+  ansible.builtin.include_tasks: apache.yaml
+
+- name: WordPress déployé avec succès
+  ansible.builtin.debug:
+    msg: "✅ WordPress {{ wp_version }} disponible sur {{ wp_site_url }}:{{ wp_http_port }}/wordpress"

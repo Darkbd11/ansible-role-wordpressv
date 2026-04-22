@@ -1,0 +1,42 @@
+<?php
+/**
+ * Fichier de configuration WordPress
+ * Généré automatiquement par Ansible (Jinja2 template)
+ * Rôle    : ansible-role-wordpress
+ * Machine : {{ ansible_hostname }}
+ * Date    : {{ ansible_date_time.date }}
+ */
+
+// ** Paramètres de la base de données ** //
+define( 'DB_NAME',     '{{ wp_db_name }}' );
+define( 'DB_USER',     '{{ wp_db_user }}' );
+define( 'DB_PASSWORD', '{{ wp_db_password }}' );
+define( 'DB_HOST',     '{{ wp_db_host }}' );
+define( 'DB_CHARSET',  'utf8mb4' );
+define( 'DB_COLLATE',  '' );
+
+// ** Clés secrètes d'authentification ** //
+// Générées via https://api.wordpress.org/secret-key/1.1/salt/
+define('AUTH_KEY',         'put your unique phrase here');
+define('SECURE_AUTH_KEY',  'put your unique phrase here');
+define('LOGGED_IN_KEY',    'put your unique phrase here');
+define('NONCE_KEY',        'put your unique phrase here');
+define('AUTH_SALT',        'put your unique phrase here');
+define('SECURE_AUTH_SALT', 'put your unique phrase here');
+define('LOGGED_IN_SALT',   'put your unique phrase here');
+define('NONCE_SALT',       'put your unique phrase here');
+
+// ** Préfixe des tables ** //
+$table_prefix = 'wp_';
+
+// ** Environnement ** //
+define( 'WP_DEBUG', false );
+define( 'WP_SITEURL', '{{ wp_site_url }}:{{ wp_http_port }}/wordpress' );
+define( 'WP_HOME',    '{{ wp_site_url }}:{{ wp_http_port }}/wordpress' );
+
+// ** Chemin absolu vers le répertoire de WordPress ** //
+if ( ! defined( 'ABSPATH' ) ) {
+    define( 'ABSPATH', __DIR__ . '/' );
+}
+
+require_once ABSPATH . 'wp-settings.php';

@@ -1,0 +1,35 @@
+---
+# tasks/redhat.yaml - Tâches spécifiques Rocky Linux / RHEL
+
+# Boucle sur la liste des paquets RedHat
+- name: Installer les paquets requis (Rocky Linux)
+  ansible.builtin.dnf:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ wp_packages_redhat }}"
+
+# Démarrage MariaDB en arrière-plan (conteneur sans systemd)
+- name: Démarrer MariaDB en arrière-plan (conteneur)
+  ansible.builtin.shell: |
+    if ! pgrep -x mysqld > /dev/null 2>&1; then
+      mysqld_safe --datadir=/var/lib/mysql &
+      sleep 5
+    fi
+  changed_when: false
+
+# Démarrage httpd en arrière-plan (conteneur sans systemd)
+- name: Démarrer httpd en arrière-plan (conteneur Rocky)
+  ansible.builtin.shell: |
+    if ! pgrep -x httpd > /dev/null 2>&1; then
+      /usr/sbin/httpd -DFOREGROUND &
+      sleep 2
+    fi
+  changed_when: false
+
+# Variables spécifiques Rocky définies dynamiquement
+- name: Définir les variables OS Rocky Linux
+  ansible.builtin.set_fact:
+    wp_web_user: "apache"
+    wp_web_group: "apache"
+    wp_vhost_conf_path: "/etc/httpd/conf.d/wordpress.conf"
+    wp_mysql_socket: "/var/lib/mysql/mysql.sock"

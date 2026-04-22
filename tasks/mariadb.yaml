@@ -1,0 +1,26 @@
+---
+# tasks/mariadb.yaml - Configuration de la base de données MariaDB
+
+- name: Attendre que le socket MariaDB soit disponible
+  ansible.builtin.wait_for:
+    path: "{{ wp_mysql_socket }}"
+    timeout: 30
+
+# Idempotent : CREATE DATABASE IF NOT EXISTS
+- name: Créer la base de données WordPress
+  ansible.builtin.shell: |
+    mysql -u root --socket={{ wp_mysql_socket }} -e \
+    "CREATE DATABASE IF NOT EXISTS {{ wp_db_name }}
+     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+  changed_when: false
+
+# Idempotent : CREATE USER IF NOT EXISTS + GRANT
+- name: Créer l'utilisateur MariaDB et lui accorder les droits
+  ansible.builtin.shell: |
+    mysql -u root --socket={{ wp_mysql_socket }} -e \
+    "CREATE USER IF NOT EXISTS '{{ wp_db_user }}'@'{{ wp_db_host }}'
+     IDENTIFIED BY '{{ wp_db_password }}';
+     GRANT ALL PRIVILEGES ON {{ wp_db_name }}.* TO '{{ wp_db_user }}'@'{{ wp_db_host }}';
+     FLUSH PRIVILEGES;"
+  changed_when: false
+  no_log: true

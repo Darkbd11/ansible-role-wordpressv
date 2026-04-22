@@ -1,0 +1,31 @@
+---
+# vars/main.yaml - Variables internes (non surchargeables par l'utilisateur)
+
+# --- Paquets Ubuntu / Debian ---
+wp_packages_debian:
+  - apache2
+  - libapache2-mod-php
+  - php
+  - php-mysql
+  - php-curl
+  - php-gd
+  - php-xml
+  - php-mbstring
+  - mariadb-server
+  - curl
+  - tar
+  - unzip
+
+# --- Paquets Rocky Linux / RHEL ---
+wp_packages_redhat:
+  - httpd
+  - php
+  - php-mysqlnd
+  - php-curl
+  - php-gd
+  - php-xml
+  - php-mbstring
+  - mariadb-server
+  - curl
+  - tar
+  - unzip
